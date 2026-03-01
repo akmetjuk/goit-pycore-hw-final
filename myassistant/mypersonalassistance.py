@@ -5,12 +5,13 @@ import pathlib
 
 __commands__ = ["hello", "info", "all",
                 "add", "delete",
-                "find", "find-notes", "tag-find",
+                "find",
+                "sorted-by",
                 "change", "phone", 
-                "tag-add", "tag-remove",
-                "change-notes",
+                "tag-add", "tag-remove", "tag-find",
+                "notes-change", "notes-find",
                 "add-birthday", "show-birthday", "birthdays", 
-                "change-address",
+                "address-change",
                 "help", "close", "exit"]
 
 
@@ -134,7 +135,8 @@ def birthdays(args: list[str], contacts: abook.AddressBook) -> str:
 
 @input_error
 def save_contacts(contacts: abook.AddressBook, filename: str) -> str:
-    contacts.save_data(filename)
+    if not contacts.save_data(filename):
+        return "No changes to save."
     return "Contacts saved successfully."
 
 
@@ -243,6 +245,18 @@ def find_tag(args: list[str], contacts: abook.AddressBook) -> str:
         raise KeyError(f"No contacts found with tag '{tag}'.")
     return f"Found {len(records)} contacts with tag '{tag}':\n" + "\n".join(f"{record}" for record in records)
 
+@input_error
+def sorted_by(args: list[str], contacts: abook.AddressBook) -> str:
+    key = args[0]    
+    try:
+        sorted_key = abook.SortedKey[key.upper()]
+    except KeyError as e:
+        raise ValueError(e)
+    records: list[abook.Record] = contacts.sorted_by(sorted_key)
+    if not records:
+        return "No contacts found."
+    return f"Contacts sorted by '{sorted_key.name.upper()}':\n" + "\n".join(f"{record}" for record in records)
+
 def parse_input(user_input: str) -> tuple[str, ...]:
     cmd, *args = user_input.split()
     cmd = cmd.strip().lower()
@@ -267,15 +281,17 @@ def main():
             continue
 
         if command in ["close", "exit"]:
-            save_contacts(contacts, adressbook_path)  # Збереження адресної книги перед виходом
+            print(save_contacts(contacts, adressbook_path))  # Збереження адресної книги перед виходом
             print("Good bye!")
             break
         elif command == "hello":
             print("How can I help you?")
         elif command == "find":
             print(find_contact(args, contacts))
-        elif command == "find-notes":
+        elif command == "notes-find":
             print(find_notes(args, contacts))
+        elif command == "sorted-by":
+            print(sorted_by(args, contacts))
         elif command == "tag-add":
             print(add_tag(args, contacts))
         elif command == "tag-remove":
@@ -298,9 +314,9 @@ def main():
             print(show_birthday(args, contacts))
         elif command == "birthdays":
             print(birthdays(args, contacts))
-        elif command == "change-address":
+        elif command == "address-change":
             print(change_address(args, contacts))
-        elif command == "change-notes":
+        elif command == "notes-change":
             print(change_notes(args, contacts))
         elif command == "info":
             print(contacts)
